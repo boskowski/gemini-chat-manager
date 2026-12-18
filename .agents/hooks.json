@@ -1,0 +1,10 @@
+{
+  "session-setup": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "../.claude/hooks/session-start.sh >&2 && printf '{}\\n'"
+      }
+    ]
+  }
+}

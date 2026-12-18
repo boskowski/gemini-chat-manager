@@ -1,0 +1,8 @@
+node_modules/
+dist/
+release/
+.claude/settings.local.json
+.agents/rules/claude-memory.md
+*.log
+*.local
+.DS_Store

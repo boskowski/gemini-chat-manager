@@ -1,0 +1,19 @@
+#!/bin/bash
+# Pre-commit check: validate staged shell scripts and run TypeScript + Vitest when source/config files change.
+set -euo pipefail
+
+mapfile -t sh_files < <(git diff --cached --name-only --diff-filter=ACM | grep -E '(\.sh$|^\.githooks/|^\.claude/hooks/)' || true)
+if ((${#sh_files[@]})); then
+  for f in "${sh_files[@]}"; do
+    bash -n "$f"
+  done
+  if command -v shellcheck >/dev/null; then
+    shellcheck "${sh_files[@]}"
+  fi
+fi
+
+mapfile -t code_files < <(git diff --cached --name-only --diff-filter=ACM | grep -E '(^src/|^public/manifest\.json$|^manager\.html$|^tsconfig\.json$|^vite\.config\.ts$|^package\.json$)' || true)
+if ((${#code_files[@]})); then
+  npx tsc --noEmit
+  npm test
+fi

@@ -1,0 +1,38 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run pack
+      - name: Verify tag matches manifest version
+        run: |
+          VERSION=$(node -p "require('./public/manifest.json').version")
+          if [ "v${VERSION}" != "${GITHUB_REF_NAME}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match manifest.json version v${VERSION}"
+            exit 1
+          fi
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(node -p "require('./public/manifest.json').version")
+          ZIP="release/chat-manager-for-gemini-v${VERSION}.zip"
+          gh release create "${GITHUB_REF_NAME}" "${ZIP}" \
+            --title "Chat Manager for Gemini ${GITHUB_REF_NAME}" \
+            --generate-notes
