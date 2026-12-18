@@ -1,4 +1,5 @@
 import { marked } from 'marked';
+import { isAllowedGoogleImageUrl } from './imageHosts';
 
 marked.setOptions({
   gfm: true,
@@ -17,7 +18,7 @@ const ALLOWED_ELEMENTS = [
 ];
 
 const ALLOWED_ATTRIBUTES = [
-  'href', 'title', 'alt', 'src', 'class', 'target', 'rel', 'open', 'colspan', 'rowspan',
+  'href', 'title', 'alt', 'src', 'class', 'target', 'rel', 'open', 'colspan', 'rowspan', 'referrerpolicy',
 ];
 
 let domPurifyPromise: Promise<typeof import('dompurify').default> | null = null;
@@ -40,17 +41,15 @@ export function escapeHtml(text: string): string {
 
 /**
  * Normalizes <Image> tags (Gemini's custom tag, which HTML parsers alias to <img>)
- * and replaces any <img>/<Image> with non-HTTP(S) or unresolved image_agent_tag_ sources
- * BEFORE HTML parsing so the browser never issues broken chrome-extension:// requests.
+ * and replaces any <img>/<Image> whose src is not an allowlisted Google image URL
+ * BEFORE HTML parsing so the browser never issues broken or third-party image requests.
  */
 export function stripUnresolvableImages(rawHtml: string): string {
   if (!rawHtml || !/<(?:img|image)\b/i.test(rawHtml)) return rawHtml;
   return rawHtml.replace(/<(?:img|image)\b([^>]*?)\/?>/gi, (_full, attrs: string) => {
     const srcMatch = attrs.match(/\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
     const src = (srcMatch?.[1] ?? srcMatch?.[2] ?? srcMatch?.[3] ?? '').trim();
-    const isValidHttp =
-      /^https?:\/\//i.test(src) && !/^https?:\/\/googleusercontent\.com\/image_agent_tag_/i.test(src);
-    if (isValidHttp) return `<img${attrs}/>`;
+    if (isAllowedGoogleImageUrl(src)) return `<img${attrs}/>`;
 
     const captionMatch = attrs.match(/\bcaption\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
     const altMatch = attrs.match(/\balt\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
@@ -122,11 +121,13 @@ export async function safeSetHtml(el: HTMLElement, rawHtml: string): Promise<voi
     }
   }
 
-  // Belt-and-suspenders guard against any remaining non-HTTP(S) img[src]
+  // Belt-and-suspenders guard against any remaining non-allowlisted img[src]
   for (const img of el.querySelectorAll('img')) {
     const src = img.getAttribute('src') ?? '';
-    if (!/^https?:\/\//i.test(src)) {
+    if (!isAllowedGoogleImageUrl(src)) {
       img.remove();
+    } else {
+      img.setAttribute('referrerpolicy', 'no-referrer');
     }
   }
 }

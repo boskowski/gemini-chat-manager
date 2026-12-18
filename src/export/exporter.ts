@@ -1,5 +1,6 @@
 import { strToU8, zipSync, type Zippable } from 'fflate';
 import type { ChatRecord, ExportOptions } from '../types/chat';
+import { isAllowedGoogleImageUrl, isCredentialedGoogleImageUrl } from '../utils/imageHosts';
 import {
   createUniqueFilenameGenerator,
   extensionForFormat,
@@ -64,7 +65,7 @@ async function fetchChatImages(
   for (const chat of chats) {
     for (const turn of chat.turns) {
       for (const att of [...turn.userAttachments, ...turn.modelImages]) {
-        if (att.url && !seen.has(att.url)) {
+        if (att.url && isAllowedGoogleImageUrl(att.url) && !seen.has(att.url)) {
           seen.add(att.url);
           urls.push(att.url);
         }
@@ -91,7 +92,11 @@ async function fetchChatImages(
       const idx = cursor++;
       const url = urls[idx];
       try {
-        const res = await fetch(url, { credentials: 'include', signal });
+        const res = await fetch(url, {
+          credentials: isCredentialedGoogleImageUrl(url) ? 'include' : 'omit',
+          referrerPolicy: 'no-referrer',
+          signal,
+        });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const mimeType = res.headers.get('content-type')?.split(';')[0] || 'image/png';
         const buf = await res.arrayBuffer();

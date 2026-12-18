@@ -351,12 +351,17 @@ describe('SyncEngine delete race & NOT_FOUND pruning', () => {
     ]);
   });
 
-  it('strips unresolved <Image> and <img> image_agent_tag tags before rendering', () => {
+  it('strips unresolved image_agent_tag and non-Google image tags before rendering', () => {
     const html =
-      '<p>Before</p><Image alt="Kidney" caption="Cross-section" src="image_agent_tag_5787605866652934155"/><Image src="https://cdn.example.com/ok.png" alt="OK"/>';
+      '<p>Before</p>' +
+      '<Image alt="Kidney" caption="Cross-section" src="image_agent_tag_5787605866652934155"/>' +
+      '<Image src="https://cdn.example.com/tracker.png" alt="Third-party"/>' +
+      '<Image src="https://lh3.googleusercontent.com/ok.png" alt="OK"/>';
     const cleaned = stripUnresolvableImages(html);
     expect(cleaned).not.toContain('image_agent_tag_5787605866652934155');
+    expect(cleaned).not.toContain('cdn.example.com');
     expect(cleaned).toContain('[Image: Cross-section]');
-    expect(cleaned).toContain('<img src="https://cdn.example.com/ok.png" alt="OK"/>');
+    expect(cleaned).toContain('[Image: Third-party]');
+    expect(cleaned).toContain('<img src="https://lh3.googleusercontent.com/ok.png" alt="OK"/>');
   });
 });

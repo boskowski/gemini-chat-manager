@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { ChatRecord } from '../../types/chat';
+import { isAllowedGoogleImageUrl } from '../../utils/imageHosts';
 import {
   applyDomHighlights,
   renderMarkdownToRawHtml,
@@ -284,7 +285,14 @@ export function PreviewPane({
                         rel="noopener noreferrer"
                         className="attachment-thumb"
                       >
-                        <img src={att.url} alt={att.title ?? 'Attachment'} loading="lazy" />
+                        {isAllowedGoogleImageUrl(att.url) && (
+                          <img
+                            src={att.url}
+                            alt={att.title ?? 'Attachment'}
+                            loading="lazy"
+                            referrerPolicy="no-referrer"
+                          />
+                        )}
                         <span>{att.title ?? 'Attachment'}</span>
                       </a>
                     ))}
@@ -328,7 +336,14 @@ export function PreviewPane({
                         rel="noopener noreferrer"
                         className="attachment-thumb"
                       >
-                        <img src={img.url} alt={img.title ?? 'Generated image'} loading="lazy" />
+                        {isAllowedGoogleImageUrl(img.url) && (
+                          <img
+                            src={img.url}
+                            alt={img.title ?? 'Generated image'}
+                            loading="lazy"
+                            referrerPolicy="no-referrer"
+                          />
+                        )}
                         <span>{img.title ?? 'Image'}</span>
                       </a>
                     ))}

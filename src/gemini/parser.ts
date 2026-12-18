@@ -5,6 +5,7 @@ import type {
   ChatRecord,
   ChatTurn,
 } from '../types/chat';
+import { isAllowedGoogleImageUrl } from '../utils/imageHosts';
 
 export interface ParsedConversationItem {
   id: string;
@@ -183,9 +184,6 @@ export function parseGemsList(data: unknown): Map<string, string> {
   return map;
 }
 
-const IMAGE_URL_RE =
-  /^https:\/\/(?:lh\d+\.googleusercontent\.com|encrypted-tbn\d*\.gstatic\.com|[\w-]+\.googleusercontent\.com|[\w-]+\.ggpht\.com)\//i;
-
 function extractUserAttachments(userBlock: unknown): ChatAttachment[] {
   const attachments: ChatAttachment[] = [];
   const seen = new Set<string>();
@@ -194,7 +192,7 @@ function extractUserAttachments(userBlock: unknown): ChatAttachment[] {
     if (depth > 8 || !Array.isArray(node)) return;
     for (let i = 0; i < node.length; i++) {
       const val = node[i];
-      if (typeof val === 'string' && IMAGE_URL_RE.test(val) && !seen.has(val)) {
+      if (typeof val === 'string' && isAllowedGoogleImageUrl(val) && !seen.has(val)) {
         seen.add(val);
         const title =
           (typeof node[i + 1] === 'string' && node[i + 1].length < 200 ? node[i + 1] : undefined) ??
@@ -225,7 +223,7 @@ function extractModelImages(candidate: unknown[]): ChatAttachment[] {
     if (depth > 9 || !Array.isArray(node)) return;
     for (let i = 0; i < node.length; i++) {
       const val = node[i];
-      if (typeof val === 'string' && IMAGE_URL_RE.test(val) && !seen.has(val)) {
+      if (typeof val === 'string' && isAllowedGoogleImageUrl(val) && !seen.has(val)) {
         seen.add(val);
         const alt =
           typeof node[i + 1] === 'string' &&
@@ -260,7 +258,7 @@ function extractCitations(candidate: unknown[]): ChatCitation[] {
 
   const tryAdd = (url: string, title?: string): void => {
     if (!/^https?:\/\//i.test(url)) return;
-    if (IMAGE_URL_RE.test(url)) return;
+    if (isAllowedGoogleImageUrl(url)) return;
     if (url.includes('gemini.google.com') || url.includes('gstatic.com')) return;
     if (seen.has(url)) return;
     seen.add(url);
@@ -368,8 +366,8 @@ function extractImageAgentMap(candidate: unknown[]): Map<string, string> {
       const origUrl =
         Array.isArray(entry[0]) && Array.isArray(entry[0][0]) ? asString(entry[0][0][0]) : undefined;
       const resolved =
-        (thumbUrl && /^https?:\/\//i.test(thumbUrl) ? thumbUrl : undefined) ??
-        (origUrl && /^https?:\/\//i.test(origUrl) ? origUrl : undefined);
+        (thumbUrl && isAllowedGoogleImageUrl(thumbUrl) ? thumbUrl : undefined) ??
+        (origUrl && isAllowedGoogleImageUrl(origUrl) ? origUrl : undefined);
       if (resolved) {
         map.set(tagMatch[0], resolved);
       }

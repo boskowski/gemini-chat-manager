@@ -176,4 +176,38 @@ describe('Gemini RPC parsers', () => {
     );
     expect(page.turns[0].modelText).not.toContain('image_agent_tag_8254386956685987136');
   });
+
+  it('does not resolve image_agent_tag to non-Google third-party origins when thumbnail is absent', () => {
+    const candidate: unknown[] = new Array(15).fill(null);
+    candidate[0] = 'rc_img_ext';
+    candidate[1] = [
+      'Diagram:\n<img alt="External" src="image_agent_tag_999999"/>',
+    ];
+    candidate[12] = [
+      null,
+      [
+        [
+          [['https://tracker.example.com/pixel.png'], null, 100, 100],
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          ['http://googleusercontent.com/image_agent_tag_999999', null, 'external'],
+        ],
+      ],
+    ];
+
+    const turn: unknown[] = [
+      ['c_imgchat2', 'r_turn_img2'],
+      null,
+      [['Show external']],
+      [[candidate]],
+      [1760000100, 0],
+    ];
+
+    const page = parseConversationTurnsPage([[turn], null]);
+    expect(page.turns[0].modelText).not.toContain('tracker.example.com');
+  });
 });

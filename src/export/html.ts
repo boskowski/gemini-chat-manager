@@ -112,7 +112,7 @@ export async function buildRichChatHtmlFragment(
         const src = assets?.byUrl.get(att.url) ?? att.url;
         const alt = escapeHtml(att.title || 'Attachment');
         parts.push(
-          `<div style="margin:6px 0;"><img src="${escapeHtml(src)}" alt="${alt}" style="max-width:100%;height:auto;border-radius:6px;border:1px solid #e2e8f0;" /></div>`,
+          `<div style="margin:6px 0;"><img src="${escapeHtml(src)}" alt="${alt}" referrerpolicy="no-referrer" style="max-width:100%;height:auto;border-radius:6px;border:1px solid #e2e8f0;" /></div>`,
         );
       }
       parts.push(`</div>`);
@@ -155,7 +155,7 @@ export async function buildRichChatHtmlFragment(
         const src = assets?.byUrl.get(img.url) ?? img.url;
         const alt = escapeHtml(img.title || 'Generated image');
         parts.push(
-          `<div style="margin:6px 0;"><img src="${escapeHtml(src)}" alt="${alt}" style="max-width:100%;height:auto;border-radius:6px;border:1px solid #e2e8f0;" /></div>`,
+          `<div style="margin:6px 0;"><img src="${escapeHtml(src)}" alt="${alt}" referrerpolicy="no-referrer" style="max-width:100%;height:auto;border-radius:6px;border:1px solid #e2e8f0;" /></div>`,
         );
       }
       parts.push(`</div>`);
@@ -201,6 +201,7 @@ export async function formatChatToStandaloneHtml(
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
   <title>${escapeHtml(chat.title)} — Gemini Chat Export</title>
   <style>
     body {
